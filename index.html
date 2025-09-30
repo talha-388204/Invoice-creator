@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Invoice & Receipt Creator</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --panel: rgba(20, 26, 34, 0.8);
+      --card: rgba(18, 24, 32, 0.7);
+      --border: #243243;
+      --text: #e6edf7;
+      --muted: #a8b2c7;
+      --accent: #5ee6ff;
+      --accent-2: #a987ff;
+      --danger: #ff5e7a;
+      --success: #5effa1;
+      --shadow: 0 8px 24px rgba(0,0,0,0.35);
+      --radius: 14px;
+    }
+    [data-theme="light"] {
+      --bg: #f6f7fb;
+      --panel: #ffffffea;
+      --card: #fff;
+      --border: #dce3ef;
+      --text: #1d2433;
+      --muted: #5b6475;
+      --accent: #0061ff;
+      --accent-2: #7a3cff;
+      --danger: #c62828;
+      --success: #2e7d32;
+      --shadow: 0 6px 18px rgba(0,0,0,0.1);
+    }
+    @media (prefers-color-scheme: light) {
+      :root:not([data-theme="dark"]) {
+        --bg: #f6f7fb;
+        --panel: #ffffffea;
+        --card: #fff;
+        --border: #dce3ef;
+        --text: #1d2433;
+        --muted: #5b6475;
+        --accent: #0061ff;
+        --accent-2: #7a3cff;
+        --danger: #c62828;
+        --success: #2e7d32;
+        --shadow: 0 6px 18px rgba(0,0,0,0.1);
+      }
+    }
+
+    * { box-sizing: border-box }
+    html, body { height: 100% }
+    body {
+      margin: 0;
+      background: radial-gradient(1200px 600px at 80% 0%, rgba(94,230,255,0.12), transparent 60%) , var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji";
+    }
+
+    header {
+      position: sticky; top: 0; z-index: 50;
+      backdrop-filter: blur(16px);
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+    .toolbar {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 16px; flex-wrap: wrap;
+    }
+    .title {
+      font-weight: 700; letter-spacing: 0.3px;
+      margin-right: auto;
+    }
+
+    .btn {
+      background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.05s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .btn:hover { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(94,230,255,0.18) }
+    .btn:active { transform: translateY(1px) }
+    .btn.primary { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(94,230,255,0.24) }
+    .btn.danger { border-color: var(--danger); color: var(--danger) }
+
+    .switch {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 10px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+    }
+
+    main { padding: 18px; max-width: 1100px; margin: 0 auto }
+    .grid {
+      display: grid; gap: 16px;
+      grid-template-columns: 1fr;
+    }
+    @media (min-width: 900px) {
+      .grid { grid-template-columns: 1.1fr 0.9fr }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+    .card h2 {
+      margin: 0 0 12px; font-size: 18px; color: var(--muted);
+    }
+    .row { display: grid; gap: 12px; grid-template-columns: 1fr 1fr }
+    .row-3 { display: grid; gap: 12px; grid-template-columns: 1fr 1fr 1fr }
+    .field {
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .field label { font-size: 13px; color: var(--muted) }
+    .field input[type="text"],
+    .field input[type="date"],
+    .field input[type="number"],
+    .field input[type="email"],
+    .field select, .field textarea {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 12px;
+      outline: none;
+    }
+    .field textarea { min-height: 80px }
+
+    .logo-upload {
+      display: flex; align-items: center; gap: 12px;
+    }
+    .logo {
+      width: 72px; height: 72px; border-radius: 12px;
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+      display: grid; place-items: center; overflow: hidden;
+    }
+    .logo img { max-width: 100%; max-height: 100%; display: block }
+
+    .items { width: 100%; border-collapse: collapse; }
+    .items th, .items td {
+      border-bottom: 1px solid var(--border);
+      padding: 8px;
+    }
+    .items th {
+      text-align: left; color: var(--muted); font-weight: 600; font-size: 13px;
+    }
+    .items td input, .items td textarea, .items td select {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px; border-radius: 10px;
+    }
+    .drag {
+      cursor: grab; color: var(--muted);
+    }
+    .remove {
+      color: var(--danger); cursor: pointer; font-weight: 700;
+    }
+
+    .totals {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+    }
+    .total-line {
+      display: flex; justify-content: space-between; gap: 10px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 12px;
+    }
+    .total-line strong { color: var(--text) }
+    .total-line span { color: var(--muted) }
+
+    .signature {
+      border: 1px dashed var(--border); border-radius: 12px;
+      background: var(--card); padding: 10px;
+    }
+    canvas { width: 100%; height: 160px; background: rgba(0,0,0,0.1); border-radius: 10px }
+
+    footer {
+      color: var(--muted); text-align: center; padding: 16px;
+    }
+
+    /* Print styles */
+    @media print {
+      body { background: #fff }
+      header, .switch, .actions, .import-export { display: none !important }
+      main { max-width: 800px }
+      .card { box-shadow: none; border-color: #ddd }
+      .items td input, .items td textarea, .items td select { border: none; padding: 0; background: transparent }
+      .field input, .field textarea, .field select { border: none; padding: 0; background: transparent }
+      .logo { border: none }
+      .remove, .drag, .btn { display: none }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="toolbar">
+      <div class="title">Invoice & Receipt Creator</div>
+      <div class="switch">
+        <label for="theme">Theme</label>
+        <select id="theme">
+          <option value="dark">Dark</option>
+          <option value="light">Light</option>
+          <option value="system">System</option>
+        </select>
+      </div>
+      <button class="btn" id="newBtn" title="Ctrl+N">New</button>
+      <button class="btn" id="saveBtn" title="Ctrl+S">Save</button>
+      <button class="btn" id="loadBtn">Load</button>
+      <button class="btn" id="exportBtn" title="Ctrl+E">Export JSON</button>
+      <button class="btn" id="importBtn" title="Ctrl+I">Import JSON</button>
+      <button class="btn primary" id="printBtn" title="Ctrl+P">Print</button>
+      <button class="btn" id="emailBtn">Email</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Fixed company display (not editable) -->
+    <section class="card" aria-hidden="false" id="companyDisplay">
+      <div style="display:flex; align-items:center; gap:16px">
+        <div style="width:96px; height:96px; overflow:hidden; border-radius:12px; background:rgba(255,255,255,0.04); display:grid; place-items:center">
+          <img id="displayLogo" src="https://i.postimg.cc/1Xk9bjC2/Copilot-20250921-112342.png" alt="Company logo" style="max-width:100%; max-height:100%; display:block">
+        </div>
+        <div>
+          <div id="displayCompanyName" style="font-weight:700; font-size:18px">www.Monirulhasantalha.com.io</div>
+          <div id="displayCompanyContact" style="color:var(--muted); margin-top:6px">01710388204 • monirulhasantalha@gmail.com</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <section class="card" id="companyEditor" style="display:none" aria-hidden="true">
+        <h2>Company</h2>
+        <div class="logo-upload">
+          <div class="logo" id="logoBox"><span style="font-size:12px;color:var(--muted)">Logo</span></div>
+          <input type="file" id="logoInput" accept="image/*" />
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>Company name</label>
+            <input id="companyName" type="text" placeholder="e.g., Talha Tech Studio" />
+          </div>
+          <div class="field">
+            <label>Phone</label>
+            <input id="companyPhone" type="text" placeholder="+8801..." />
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>Email</label>
+            <input id="companyEmail" type="email" placeholder="info@company.com" />
+          </div>
+          <div class="field">
+            <label>Address</label>
+            <input id="companyAddress" type="text" placeholder="Street, City, Country" />
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Client</h2>
+        <div class="row">
+          <div class="field">
+            <label>Client name</label>
+            <input id="clientName" type="text" placeholder="Client/Organization" />
+          </div>
+          <div class="field">
+            <label>Phone</label>
+            <input id="clientPhone" type="text" placeholder="+8801..." />
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label>Email</label>
+            <input id="clientEmail" type="email" placeholder="client@email.com" />
+          </div>
+          <div class="field">
+            <label>Address</label>
+            <input id="clientAddress" type="text" placeholder="Street, City, Country" />
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Invoice details</h2>
+      <div class="row-3">
+        <div class="field">
+          <label>Invoice number</label>
+          <input id="invoiceNumber" type="text" />
+        </div>
+        <div class="field">
+          <label>Issue date</label>
+          <input id="issueDate" type="date" />
+        </div>
+        <div class="field">
+          <label>Due date</label>
+          <input id="dueDate" type="date" />
+        </div>
+      </div>
+      <div class="row-3" style="margin-top:12px">
+        <div class="field">
+          <label>Status</label>
+          <select id="status">
+            <option>Draft</option>
+            <option>Sent</option>
+            <option>Paid</option>
+            <option>Overdue</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Currency</label>
+          <select id="currency">
+            <option value="BDT">BDT</option>
+            <option value="USD">USD</option>
+            <option value="EUR">EUR</option>
+            <option value="INR">INR</option>
+            <option value="GBP">GBP</option>
+            <option value="JPY">JPY</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Locale</label>
+          <select id="locale">
+            <option value="en-US">en-US</option>
+            <option value="bn-BD">bn-BD</option>
+            <option value="en-GB">en-GB</option>
+            <option value="de-DE">de-DE</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Items</h2>
+      <table class="items" id="itemsTable">
+        <thead>
+          <tr>
+            <th style="width:28px">⇅</th>
+            <th>Item</th>
+            <th>Description</th>
+            <th style="width:110px">Qty</th>
+            <th style="width:140px">Unit price</th>
+            <th style="width:110px">Tax %</th>
+            <th style="width:160px">Line total</th>
+            <th style="width:40px"></th>
+          </tr>
+        </thead>
+        <tbody id="itemsBody"></tbody>
+      </table>
+      <div style="margin-top:10px; display:flex; gap:8px">
+        <button class="btn" id="addItemBtn">Add item</button>
+        <button class="btn" id="clearItemsBtn">Clear items</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Totals</h2>
+      <div class="totals">
+        <div>
+          <div class="total-line"><strong>Subtotal</strong> <span id="subtotal">—</span></div>
+          <div class="total-line"><strong>Tax total</strong> <span id="taxTotal">—</span></div>
+          <div class="total-line"><strong>Shipping</strong>
+            <input id="shipping" type="number" step="0.01" value="0" style="max-width:140px" />
+          </div>
+          <div class="total-line"><strong>Discount</strong>
+            <div style="display:flex; gap:8px; align-items:center">
+              <select id="discountType" style="max-width:90px">
+                <option value="amount">Amount</option>
+                <option value="percent">Percent</option>
+              </select>
+              <input id="discountValue" type="number" step="0.01" value="0" style="max-width:140px" />
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="total-line"><strong>Grand total</strong> <span id="grandTotal">—</span></div>
+          <div class="total-line"><strong>Paid</strong>
+            <input id="paid" type="number" step="0.01" value="0" style="max-width:140px" />
+          </div>
+          <div class="total-line"><strong>Balance due</strong> <span id="balanceDue">—</span></div>
+          <div class="total-line"><strong>Status hint</strong> <span id="statusHint">—</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Notes, terms, signature</h2>
+      <div class="row">
+        <div class="field">
+          <label>Notes</label>
+          <textarea id="notes" placeholder="Optional notes for the client..."></textarea>
+        </div>
+        <div class="field">
+          <label>Terms</label>
+          <textarea id="terms" placeholder="Payment terms, warranties, return policy, etc."></textarea>
+        </div>
+      </div>
+      <div class="signature" style="margin-top:12px">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px">
+          <div style="color:var(--muted)">Signature</div>
+          <div style="display:flex; gap:8px">
+            <button class="btn" id="sigClear">Clear</button>
+            <button class="btn" id="sigSave">Save</button>
+          </div>
+        </div>
+        <canvas id="sigPad"></canvas>
+      </div>
+    </section>
+
+    <footer>
+      Made for creators who care about polish and reliability.
+    </footer>
+  </main>
+
+  <script>
+    // State (company info is fixed and not editable)
+    const state = {
+      company: {
+        name: "MONIRUL HASAN TALHA.org",
+        phone: "01710388204",
+        email: "monirulhasantalha@gmail.com",
+        address: "",
+        logoDataUrl: "https://i.postimg.cc/1Xk9bjC2/Copilot-20250921-112342.png"
+      },
+      client:  { name: "", phone: "", email: "", address: "" },
+      invoice: {
+        number: "", issueDate: "", dueDate: "", status: "Draft",
+        currency: "BDT", locale: "en-US"
+      },
+      items: [],
+      totals: {
+        shipping: 0, discountType: "amount", discountValue: 0, paid: 0
+      },
+      notes: "", terms: "", signatureDataUrl: ""
+    };
+
+    // Elements
+    const el = {
+      theme: document.getElementById('theme'),
+      logoBox: document.getElementById('logoBox'),
+      logoInput: document.getElementById('logoInput'),
+      companyName: document.getElementById('companyName'),
+      companyPhone: document.getElementById('companyPhone'),
+      companyEmail: document.getElementById('companyEmail'),
+      companyAddress: document.getElementById('companyAddress'),
+      clientName: document.getElementById('clientName'),
+      clientPhone: document.getElementById('clientPhone'),
+      clientEmail: document.getElementById('clientEmail'),
+      clientAddress: document.getElementById('clientAddress'),
+      invoiceNumber: document.getElementById('invoiceNumber'),
+      issueDate: document.getElementById('issueDate'),
+      dueDate: document.getElementById('dueDate'),
+      status: document.getElementById('status'),
+      currency: document.getElementById('currency'),
+      locale: document.getElementById('locale'),
+      itemsBody: document.getElementById('itemsBody'),
+      addItemBtn: document.getElementById('addItemBtn'),
+      clearItemsBtn: document.getElementById('clearItemsBtn'),
+      subtotal: document.getElementById('subtotal'),
+      taxTotal: document.getElementById('taxTotal'),
+      shipping: document.getElementById('shipping'),
+      discountType: document.getElementById('discountType'),
+      discountValue: document.getElementById('discountValue'),
+      grandTotal: document.getElementById('grandTotal'),
+      paid: document.getElementById('paid'),
+      balanceDue: document.getElementById('balanceDue'),
+      statusHint: document.getElementById('statusHint'),
+      notes: document.getElementById('notes'),
+      terms: document.getElementById('terms'),
+      sigPad: document.getElementById('sigPad'),
+      sigClear: document.getElementById('sigClear'),
+      sigSave: document.getElementById('sigSave'),
+      newBtn: document.getElementById('newBtn'),
+      saveBtn: document.getElementById('saveBtn'),
+      loadBtn: document.getElementById('loadBtn'),
+      exportBtn: document.getElementById('exportBtn'),
+      importBtn: document.getElementById('importBtn'),
+      printBtn: document.getElementById('printBtn'),
+      emailBtn: document.getElementById('emailBtn')
+    };
+
+    // Theme
+    function applyTheme(mode) {
+      if (mode === 'system') {
+        document.documentElement.removeAttribute('data-theme');
+      } else {
+        document.documentElement.setAttribute('data-theme', mode);
+      }
+      localStorage.setItem('invoice.theme', mode);
+    }
+    el.theme.addEventListener('change', () => applyTheme(el.theme.value));
+    applyTheme(localStorage.getItem('invoice.theme') || 'dark');
+    el.theme.value = localStorage.getItem('invoice.theme') || 'dark';
+
+    // Utils
+    function fmt(number) {
+      const currency = state.invoice.currency || 'BDT';
+      const locale = state.invoice.locale || 'en-US';
+      try {
+        return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(Number(number || 0));
+      } catch {
+        return Number(number || 0).toFixed(2);
+      }
+    }
+    function todayStr() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth()+1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+    function nextInvoiceNumber() {
+      const last = Number(localStorage.getItem('invoice.lastNumber') || 1000);
+      const next = last + 1;
+      localStorage.setItem('invoice.lastNumber', String(next));
+      return String(next);
+    }
+
+    // Items rendering
+    function addItemRow(item = { name:"", desc:"", qty:1, price:0, tax:0 }) {
+      const idx = state.items.length;
+      state.items.push(item);
+
+      const tr = document.createElement('tr');
+      tr.draggable = true;
+      tr.dataset.index = String(idx);
+
+      tr.innerHTML = `
+        <td class="drag" title="Drag to reorder">☰</td>
+        <td><input type="text" placeholder="Item name" value="${item.name}"></td>
+        <td><textarea placeholder="Description">${item.desc}</textarea></td>
+        <td><input type="number" step="0.01" value="${item.qty}"></td>
+        <td><input type="number" step="0.01" value="${item.price}"></td>
+        <td><input type="number" step="0.01" value="${item.tax}"></td>
+        <td><input type="text" disabled value="${fmt(lineTotal(item))}"></td>
+        <td><span class="remove">✕</span></td>
+      `;
+
+      const [drag, nameInput, descInput, qtyInput, priceInput, taxInput, totalInput, removeBtn] = tr.children;
+
+      nameInput.querySelector('input').addEventListener('input', e => { item.name = e.target.value; autosave(); });
+      descInput.querySelector('textarea').addEventListener('input', e => { item.desc = e.target.value; autosave(); });
+      qtyInput.querySelector('input').addEventListener('input', e => { item.qty = Number(e.target.value || 0); updateTotals(); autosave(); });
+      priceInput.querySelector('input').addEventListener('input', e => { item.price = Number(e.target.value || 0); updateTotals(); autosave(); });
+      taxInput.querySelector('input').addEventListener('input', e => { item.tax = Number(e.target.value || 0); updateTotals(); autosave(); });
+      removeBtn.querySelector('.remove').addEventListener('click', () => {
+        const index = Array.from(el.itemsBody.children).indexOf(tr);
+        state.items.splice(index, 1);
+        tr.remove();
+        updateTotals(); autosave();
+      });
+
+      // Drag and drop reorder
+      tr.addEventListener('dragstart', e => {
+        tr.classList.add('dragging');
+        e.dataTransfer.setData('text/plain', Array.from(el.itemsBody.children).indexOf(tr));
+      });
+      tr.addEventListener('dragend', () => tr.classList.remove('dragging'));
+      el.itemsBody.addEventListener('dragover', e => {
+        e.preventDefault();
+        const dragging = el.itemsBody.querySelector('.dragging');
+        const afterElement = getDragAfterElement(el.itemsBody, e.clientY);
+        if (afterElement == null) {
+          el.itemsBody.appendChild(dragging);
+        } else {
+          el.itemsBody.insertBefore(dragging, afterElement);
+        }
+      });
+      el.itemsBody.addEventListener('drop', () => {
+        // Rebuild state order
+        const rows = Array.from(el.itemsBody.querySelectorAll('tr'));
+        state.items = rows.map(r => {
+          const inputs = r.querySelectorAll('input, textarea');
+          return {
+            name: inputs[0].value,
+            desc: inputs[1].value,
+            qty: Number(inputs[2].value || 0),
+            price: Number(inputs[3].value || 0),
+            tax: Number(inputs[4].value || 0)
+          };
+        });
+        updateTotals(); autosave();
+      });
+
+      el.itemsBody.appendChild(tr);
+      updateTotals();
+    }
+
+    function getDragAfterElement(container, y) {
+      const elements = [...container.querySelectorAll('tr:not(.dragging)')];
+      return elements.reduce((closest, child) => {
+        const box = child.getBoundingClientRect();
+        const offset = y - box.top - box.height/2;
+        if (offset < 0 && offset > closest.offset) {
+          return { offset, element: child };
+        } else {
+          return closest;
+        }
+      }, { offset: Number.NEGATIVE_INFINITY }).element;
+    }
+
+    function lineTotal(item) {
+      const base = Number(item.qty || 0) * Number(item.price || 0);
+      const taxAmt = base * (Number(item.tax || 0) / 100);
+      return base + taxAmt;
+    }
+
+    function refreshItemTotals() {
+      Array.from(el.itemsBody.querySelectorAll('tr')).forEach((tr, i) => {
+        const inputs = tr.querySelectorAll('input, textarea');
+        const item = {
+          name: inputs[0].value,
+          desc: inputs[1].value,
+          qty: Number(inputs[2].value || 0),
+          price: Number(inputs[3].value || 0),
+          tax: Number(inputs[4].value || 0)
+        };
+        tr.querySelectorAll('input')[5].value = fmt(lineTotal(item));
+      });
+    }
+
+    // Totals calculation
+    function updateTotals() {
+      const subtotalVal = state.items.reduce((sum, it) => sum + (Number(it.qty || 0) * Number(it.price || 0)), 0);
+      const taxTotalVal = state.items.reduce((sum, it) => {
+        const base = Number(it.qty || 0) * Number(it.price || 0);
+        return sum + base * (Number(it.tax || 0) / 100);
+      }, 0);
+      const shipping = Number(el.shipping.value || 0);
+      const discountValue = Number(el.discountValue.value || 0);
+      const discountType = el.discountType.value;
+      const discountAmt = discountType === 'percent' ? (subtotalVal * (discountValue / 100)) : discountValue;
+      const grand = Math.max(0, subtotalVal + taxTotalVal + shipping - discountAmt);
+      const paid = Number(el.paid.value || 0);
+      const balance = Math.max(0, grand - paid);
+
+      el.subtotal.textContent = fmt(subtotalVal);
+      el.taxTotal.textContent = fmt(taxTotalVal);
+      el.grandTotal.textContent = fmt(grand);
+      el.balanceDue.textContent = fmt(balance);
+      el.statusHint.textContent =
+        balance === 0 && grand > 0 ? 'Fully paid' :
+        balance > 0 && new Date(el.dueDate.value) < new Date() ? 'Overdue' :
+        'Pending';
+
+      state.totals.shipping = shipping;
+      state.totals.discountType = discountType;
+      state.totals.discountValue = discountValue;
+      state.totals.paid = paid;
+
+      refreshItemTotals();
+    }
+
+    // Bind totals inputs
+    ['shipping','discountType','discountValue','paid'].forEach(id => {
+      el[id].addEventListener('input', () => { updateTotals(); autosave(); });
+    });
+
+    // Company + Client bindings
+    // Disable logo upload and company editing: company info is fixed.
+    if (el.logoInput) { el.logoInput.style.display = 'none'; el.logoInput.disabled = true; }
+
+    // Bind only client fields (company fields are fixed)
+    [
+      ['clientName','client','name'], ['clientPhone','client','phone'],
+      ['clientEmail','client','email'], ['clientAddress','client','address']
+    ].forEach(([id, group, key]) => {
+      el[id].addEventListener('input', e => { state[group][key] = e.target.value; autosave(); });
+    });
+
+    // Invoice meta
+    [['invoiceNumber','invoice','number'], ['issueDate','invoice','issueDate'],
+     ['dueDate','invoice','dueDate'], ['status','invoice','status'],
+     ['currency','invoice','currency'], ['locale','invoice','locale']].forEach(([id, group, key]) => {
+      el[id].addEventListener('input', e => {
+        state[group][key] = e.target.value;
+        updateTotals(); autosave();
+      });
+    });
+
+    // Notes/Terms
+    el.notes.addEventListener('input', e => { state.notes = e.target.value; autosave(); });
+    el.terms.addEventListener('input', e => { state.terms = e.target.value; autosave(); });
+
+    // Signature pad
+    const sig = {
+      drawing: false,
+      ctx: null
+    };
+    function resizeCanvas() {
+      const rect = el.sigPad.getBoundingClientRect();
+      el.sigPad.width = rect.width * devicePixelRatio;
+      el.sigPad.height = rect.height * devicePixelRatio;
+      sig.ctx = el.sigPad.getContext('2d');
+      sig.ctx.scale(devicePixelRatio, devicePixelRatio);
+      sig.ctx.lineWidth = 2;
+      sig.ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent');
+      sig.ctx.lineJoin = 'round';
+      sig.ctx.lineCap = 'round';
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    function pointer(elm, e) {
+      const rect = elm.getBoundingClientRect();
+      const x = (e.touches ? e.touches[0].clientX : e.clientX) - rect.left;
+      const y = (e.touches ? e.touches[0].clientY : e.clientY) - rect.top;
+      return { x, y };
+    }
+    function startDraw(e) { sig.drawing = true; const p = pointer(el.sigPad,e); sig.ctx.beginPath(); sig.ctx.moveTo(p.x, p.y); e.preventDefault(); }
+    function moveDraw(e) { if(!sig.drawing) return; const p = pointer(el.sigPad,e); sig.ctx.lineTo(p.x, p.y); sig.ctx.stroke(); e.preventDefault(); }
+    function endDraw() { sig.drawing = false; }
+    el.sigPad.addEventListener('mousedown', startDraw);
+    el.sigPad.addEventListener('mousemove', moveDraw);
+    window.addEventListener('mouseup', endDraw);
+    el.sigPad.addEventListener('touchstart', startDraw, { passive:false });
+    el.sigPad.addEventListener('touchmove', moveDraw, { passive:false });
+    el.sigPad.addEventListener('touchend', endDraw);
+
+    el.sigClear.addEventListener('click', () => { sig.ctx.clearRect(0,0,el.sigPad.width, el.sigPad.height); state.signatureDataUrl=""; autosave(); });
+    el.sigSave.addEventListener('click', () => {
+      state.signatureDataUrl = el.sigPad.toDataURL('image/png');
+      autosave();
+      alert('Signature saved to invoice.');
+    });
+
+    // Actions
+    el.addItemBtn.addEventListener('click', () => addItemRow());
+    el.clearItemsBtn.addEventListener('click', () => { state.items = []; el.itemsBody.innerHTML=""; updateTotals(); autosave(); });
+
+    el.newBtn.addEventListener('click', () => {
+      const confirmNew = confirm('Start a new invoice? Unsaved changes may be lost.');
+      if (!confirmNew) return;
+      // Preserve fixed company info; reset other parts of the state
+      Object.assign(state, {
+        client:  { name: "", phone: "", email: "", address: "" },
+        invoice: {
+          number: nextInvoiceNumber(), issueDate: todayStr(), dueDate: todayStr(),
+          status: "Draft", currency: state.invoice.currency || "BDT", locale: state.invoice.locale || "en-US"
+        },
+        items: [],
+        totals: { shipping: 0, discountType: "amount", discountValue: 0, paid: 0 },
+        notes: "", terms: "", signatureDataUrl: ""
+      });
+      syncToUI();
+      el.itemsBody.innerHTML="";
+      updateTotals();
+      autosave();
+    });
+
+    el.saveBtn.addEventListener('click', () => {
+      const key = prompt('Save as (name):', `INV-${state.invoice.number}`);
+      if (!key) return;
+      localStorage.setItem('invoice.saved.' + key, JSON.stringify(state));
+      alert('Saved: ' + key);
+    });
+
+    el.loadBtn.addEventListener('click', () => {
+      const keys = Object.keys(localStorage).filter(k => k.startsWith('invoice.saved.'));
+      if (keys.length === 0) { alert('No saved invoices found.'); return; }
+      const choice = prompt('Available:\n' + keys.map(k=>k.replace('invoice.saved.','')).join('\n') + '\n\nEnter name to load:');
+      if (!choice) return;
+      const raw = localStorage.getItem('invoice.saved.' + choice);
+      if (!raw) { alert('Not found.'); return; }
+      try {
+        const obj = JSON.parse(raw);
+        loadState(obj);
+        syncToUI();
+        rebuildItems();
+        updateTotals();
+        autosave();
+      } catch(e) {
+        alert('Invalid saved data.');
+      }
+    });
+
+    el.exportBtn.addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `invoice-${state.invoice.number || 'draft'}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    el.importBtn.addEventListener('click', () => {
+      const input = document.createElement('input');
+      input.type = 'file'; input.accept = 'application/json';
+      input.onchange = async () => {
+        const file = input.files[0];
+        if (!file) return;
+        const text = await file.text();
+        try {
+          const obj = JSON.parse(text);
+          validateImport(obj);
+          loadState(obj);
+          syncToUI();
+          rebuildItems();
+          updateTotals();
+          autosave();
+          alert('Import successful.');
+        } catch (e) {
+          alert('Import failed: ' + e.message);
+        }
+      };
+      input.click();
+    });
+
+    el.printBtn.addEventListener('click', () => window.print());
+
+    el.emailBtn.addEventListener('click', () => {
+      const subject = encodeURIComponent(`Invoice ${state.invoice.number} - ${state.company.name || 'Company'}`);
+      const summaryLines = state.items.map((it,i) => `${i+1}. ${it.name} x${it.qty} @ ${it.price} (+${it.tax}% tax)`).join('%0A');
+      const body = encodeURIComponent(
+        `Dear ${state.client.name || 'Client'},%0A%0A` +
+        `Please find your invoice details below:%0A` +
+        `Invoice #: ${state.invoice.number}%0A` +
+        `Issue: ${state.invoice.issueDate} | Due: ${state.invoice.dueDate}%0A` +
+        `Status: ${state.invoice.status}%0A%0A` +
+        `Items:%0A${summaryLines}%0A%0A` +
+        `Subtotal: ${stripFmt(el.subtotal.textContent)}%0A` +
+        `Tax: ${stripFmt(el.taxTotal.textContent)}%0A` +
+        `Shipping: ${fmt(state.totals.shipping)}%0A` +
+        `Discount: ${state.totals.discountType==='percent' ? state.totals.discountValue+'%' : fmt(state.totals.discountValue)}%0A` +
+        `Grand total: ${stripFmt(el.grandTotal.textContent)}%0A` +
+        `Paid: ${fmt(state.totals.paid)} | Balance due: ${stripFmt(el.balanceDue.textContent)}%0A%0A` +
+        `Notes:%0A${(state.notes || '').replace(/\n/g,'%0A')}%0A%0A` +
+        `Thank you.%0A${state.company.name || ''}`
+      );
+      const mail = `mailto:${encodeURIComponent(state.client.email || '')}?subject=${subject}&body=${body}`;
+      window.location.href = mail;
+    });
+
+    function stripFmt(str) {
+      return (str || '').replace(/[^0-9.,-]/g,'');
+    }
+
+    // Autosave draft
+    function autosave() {
+      localStorage.setItem('invoice.draft', JSON.stringify(state));
+    }
+
+    function validateImport(obj) {
+      // Company is intentionally excluded from import validation to prevent overwriting fixed company info
+      const required = ['client','invoice','items','totals'];
+      required.forEach(k => {
+        if (!(k in obj)) throw new Error('Missing key: ' + k);
+      });
+      if (!Array.isArray(obj.items)) throw new Error('Items must be an array.');
+    }
+
+    function loadState(obj) {
+      // Shallow merge without touching company info (company is fixed)
+      state.client  = obj.client  || state.client;
+      state.invoice = obj.invoice || state.invoice;
+      state.items   = obj.items   || [];
+      state.totals  = obj.totals  || state.totals;
+      state.notes   = obj.notes   || "";
+      state.terms   = obj.terms   || "";
+      state.signatureDataUrl = obj.signatureDataUrl || "";
+    }
+
+    function syncToUI() {
+      // Company
+  // Company info is fixed: populate and disable inputs
+  if (el.companyName) { el.companyName.value = state.company.name; el.companyName.disabled = true; }
+  if (el.companyPhone) { el.companyPhone.value = state.company.phone; el.companyPhone.disabled = true; }
+  if (el.companyEmail) { el.companyEmail.value = state.company.email; el.companyEmail.disabled = true; }
+  if (el.companyAddress) { el.companyAddress.value = state.company.address; el.companyAddress.disabled = true; }
+  el.logoBox.innerHTML = state.company.logoDataUrl ? `<img alt="logo" src="${state.company.logoDataUrl}">` : '<span style="font-size:12px;color:var(--muted)">Logo</span>';
+    // Also update the read-only display block
+    const dispLogo = document.getElementById('displayLogo');
+    const dispName = document.getElementById('displayCompanyName');
+    const dispContact = document.getElementById('displayCompanyContact');
+    if (dispLogo) dispLogo.src = state.company.logoDataUrl || dispLogo.src;
+    if (dispName) dispName.textContent = state.company.name || dispName.textContent;
+    if (dispContact) dispContact.textContent = `${state.company.phone || ''} • ${state.company.email || ''}`;
+      // Client
+      el.clientName.value = state.client.name || "";
+      el.clientPhone.value = state.client.phone || "";
+      el.clientEmail.value = state.client.email || "";
+      el.clientAddress.value = state.client.address || "";
+      // Invoice
+      el.invoiceNumber.value = state.invoice.number || "";
+      el.issueDate.value = state.invoice.issueDate || todayStr();
+      el.dueDate.value = state.invoice.dueDate || todayStr();
+      el.status.value = state.invoice.status || "Draft";
+      el.currency.value = state.invoice.currency || "BDT";
+      el.locale.value = state.invoice.locale || "en-US";
+      // Totals inputs
+      el.shipping.value = Number(state.totals.shipping || 0);
+      el.discountType.value = state.totals.discountType || "amount";
+      el.discountValue.value = Number(state.totals.discountValue || 0);
+      el.paid.value = Number(state.totals.paid || 0);
+      // Notes/Terms
+      el.notes.value = state.notes || "";
+      el.terms.value = state.terms || "";
+      // Signature display: we keep only DataURL (canvas cleared until draw)
+    }
+
+    function rebuildItems() {
+      el.itemsBody.innerHTML = "";
+      state.items.forEach(it => addItemRow(it));
+    }
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (e.ctrlKey) {
+        if (k === 's') { e.preventDefault(); el.saveBtn.click(); }
+        else if (k === 'p') { e.preventDefault(); el.printBtn.click(); }
+        else if (k === 'n') { e.preventDefault(); el.newBtn.click(); }
+        else if (k === 'e') { e.preventDefault(); el.exportBtn.click(); }
+        else if (k === 'i') { e.preventDefault(); el.importBtn.click(); }
+        else if (k === 'd') { e.preventDefault(); duplicateInvoice(); }
+      }
+    });
+
+    function duplicateInvoice() {
+      const copy = JSON.parse(JSON.stringify(state));
+      copy.invoice.number = nextInvoiceNumber();
+      loadState(copy);
+      syncToUI();
+      rebuildItems();
+      updateTotals();
+      autosave();
+      alert('Duplicated with new number: ' + copy.invoice.number);
+    }
+
+    // Initial load
+    (function init() {
+      const draft = localStorage.getItem('invoice.draft');
+      if (draft) {
+        try {
+          const obj = JSON.parse(draft);
+          loadState(obj);
+          // Re-apply fixed company info to guard against older drafts that included company
+          state.company = state.company || {};
+          state.company.name = "www.Monirulhasantalha.com.io";
+          state.company.phone = "01710388204";
+          state.company.email = "monirulhasantalha@gmail.com";
+          state.company.logoDataUrl = "https://i.postimg.cc/1Xk9bjC2/Copilot-20250921-112342.png";
+        } catch {}
+      }
+      if (!state.invoice.number) state.invoice.number = nextInvoiceNumber();
+      if (!state.invoice.issueDate) state.invoice.issueDate = todayStr();
+      if (!state.invoice.dueDate) state.invoice.dueDate = todayStr();
+      syncToUI();
+      rebuildItems();
+      if (state.items.length === 0) { addItemRow(); }
+      updateTotals();
+    })();
+  </script>
+</body>
+</html>
